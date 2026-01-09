@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz App</title>
+  <style>
+        body{
+        font-family: Arial, sans-serif;
+        background:#f4f6f8;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        min-height:100vh;
+        }
+        #container{
+        width:400px;
+        background:white;
+        padding:20px;
+        border-radius:8px;
+        box-shadow:0 4px 10px rgba(0,0,0,0.1);
+        }
+        h1{
+        font-size:18px;
+        margin-bottom:10px;
+        }
+        p{
+        font-size:14px;
+        color:#555;
+        }
+        button{
+        width:100%;
+        padding:10px;
+        margin:6px 0;
+        border:1px solid #ccc;
+        border-radius:5px;
+        background:#eee;
+        cursor:pointer;
+        }
+        button:hover{
+        background:#ddd;
+        }
+        .correct{
+        background:#4caf50;
+        color:white;
+        border:none;
+        }
+        .wrong{
+        background:#f44336;
+        color:white;
+        border:none;
+        }
+        .nav-btn{
+        background:#ddd;
+        }
+        .submit-btn{
+        background:#2196f3;
+        color:white;
+        border:none;
+        }
+        .submit-btn:hover{
+            background-color:cornflowerblue;
+        }
+
+  </style>
+</head>
+<body>
+
+<div id="container"></div>
+
+<script>
+let container = document.getElementById("container");
+let currentIndex = 0;
+let storage = [];
+
+let quizQuestions = [
+  {
+    question: "What does HTML stand for?",
+    options: [
+      "Hyper Text Markup Language",
+      "High Text Machine Language",
+      "Hyper Tool Multi Language",
+      "Home Text Markup Language"
+    ],
+    correctAnswer: "Hyper Text Markup Language"
+  },
+  {
+    question: "Which keyword is used to declare a variable in JavaScript?",
+    options: ["var", "int", "string", "float"],
+    correctAnswer: "var"
+  },
+  {
+    question: "Which method stores data in localStorage?",
+    options: [
+      "localStorage.setItem()",
+      "localStorage.getItem()",
+      "localStorage.store()",
+      "localStorage.push()"
+    ],
+    correctAnswer: "localStorage.setItem()"
+  },
+  {
+    question: "Which keyword stops function execution?",
+    options: ["break", "stop", "return", "exit"],
+    correctAnswer: "return"
+  }
+];
+
+function createQuestionOptions(questionObj){
+  container.innerHTML = "";
+
+  let progress = document.createElement("p");
+  progress.innerText = `Question ${currentIndex + 1} of ${quizQuestions.length}`;
+  container.appendChild(progress);
+
+  let h1 = document.createElement("h1");
+  h1.innerText = questionObj.question;
+  container.appendChild(h1);
+
+  let optionsDiv = document.createElement("div");
+
+  let answered = false;
+  let saved = storage[currentIndex];
+  if(saved && saved.answered) answered = true;
+
+  for(let option of questionObj.options){
+    let btn = document.createElement("button");
+    btn.innerText = option;
+    btn.classList.add("option-btn");
+
+    if(saved && saved.userpicked === option){
+      btn.classList.add(
+        option === questionObj.correctAnswer ? "correct" : "wrong"
+      );
+    }
+
+    btn.addEventListener("click", () => {
+      if(answered) return;
+
+      btn.classList.add(
+        option === questionObj.correctAnswer ? "correct" : "wrong"
+      );
+
+      saveAnswer(option);
+      answered = true;
+    });
+
+    optionsDiv.appendChild(btn);
+  }
+
+  let navDiv = document.createElement("div");
+
+  let prevBtn = document.createElement("button");
+  prevBtn.innerText = "Previous";
+  prevBtn.classList.add("nav-btn");
+
+  let nextBtn = document.createElement("button");
+  nextBtn.innerText = "Next";
+  nextBtn.classList.add("nav-btn");
+
+  let submitBtn = document.createElement("button");
+  submitBtn.innerText = "Submit";
+  submitBtn.classList.add("submit-btn");
+
+  prevBtn.onclick = () => {
+    if(currentIndex > 0){
+      currentIndex--;
+      createQuestionOptions(quizQuestions[currentIndex]);
+    }
+  };
+
+  nextBtn.onclick = () => {
+    if(currentIndex < quizQuestions.length - 1){
+      currentIndex++;
+      createQuestionOptions(quizQuestions[currentIndex]);
+    }
+  };
+
+  submitBtn.onclick = showFinalScore;
+
+  navDiv.appendChild(prevBtn);
+  navDiv.appendChild(nextBtn);
+  navDiv.appendChild(submitBtn);
+
+  container.appendChild(optionsDiv);
+  container.appendChild(navDiv);
+}
+
+function saveAnswer(answer){
+  storage[currentIndex] = {
+    userpicked: answer,
+    answered: true
+  };
+  localStorage.setItem("store", JSON.stringify(storage));
+}
+
+function getFromLocalStorage(){
+  let data = localStorage.getItem("store");
+  if(data) storage = JSON.parse(data);
+}
+
+function showFinalScore(){
+  let score = 0;
+  quizQuestions.forEach((q,i)=>{
+    if(storage[i] && storage[i].userpicked === q.correctAnswer){
+      score++;
+    }
+  });
+
+  container.innerHTML = `
+    <h1>Quiz Completed 🎉</h1>
+    <h2>Score: ${score} / ${quizQuestions.length}</h2>
+  `;
+}
+
+
+getFromLocalStorage();
+createQuestionOptions(quizQuestions[currentIndex]);
+</script>
+
+</body>
+</html>
