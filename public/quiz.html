@@ -4,63 +4,63 @@
   <meta charset="UTF-8">
   <title>Quiz App</title>
   <style>
-        body{
-        font-family: Arial, sans-serif;
-        background:#f4f6f8;
-        display:flex;
-        justify-content:center;
-        align-items:center;
-        min-height:100vh;
-        }
-        #container{
-        width:400px;
-        background:white;
-        padding:20px;
-        border-radius:8px;
-        box-shadow:0 4px 10px rgba(0,0,0,0.1);
-        }
-        h1{
-        font-size:18px;
-        margin-bottom:10px;
-        }
-        p{
-        font-size:14px;
-        color:#555;
-        }
-        button{
-        width:100%;
-        padding:10px;
-        margin:6px 0;
-        border:1px solid #ccc;
-        border-radius:5px;
-        background:#eee;
-        cursor:pointer;
-        }
-        button:hover{
-        background:#ddd;
-        }
-        .correct{
-        background:#4caf50;
-        color:white;
-        border:none;
-        }
-        .wrong{
-        background:#f44336;
-        color:white;
-        border:none;
-        }
-        .nav-btn{
-        background:#ddd;
-        }
-        .submit-btn{
-        background:#2196f3;
-        color:white;
-        border:none;
-        }
-        .submit-btn:hover{
-            background-color:cornflowerblue;
-        }
-
+    body{
+      font-family: Arial, sans-serif;
+      background:#f4f6f8;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      min-height:100vh;
+    }
+    #container{
+      width:400px;
+      background:white;
+      padding:20px;
+      border-radius:8px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.1);
+    }
+    h1{
+      font-size:18px;
+      margin-bottom:10px;
+    }
+    p{
+      font-size:14px;
+      color:#555;
+    }
+    button{
+      width:100%;
+      padding:10px;
+      margin:6px 0;
+      border:1px solid #ccc;
+      border-radius:5px;
+      background:#eee;
+      cursor:pointer;
+    }
+    button:hover{
+      background:#ddd;
+    }
+    .correct{
+      background:#4caf50;
+      color:white;
+      border:none;
+    }
+    .wrong{
+      background:#f44336;
+      color:white;
+      border:none;
+    }
+    .nav-btn{
+      background-color: aqua;
+      color:black;
+    }
+    .submit-btn{
+      background:#2196f3;
+      color:white;
+      border:none;
+    }
+    .submit-btn:hover{
+      background-color:cornflowerblue;
+    }
   </style>
 </head>
 <body>
@@ -140,20 +140,71 @@ let quizQuestions = [
   }
 ];
 
+// Load saved answers from localStorage
+function getFromLocalStorage(){
+  let data = localStorage.getItem("store");
+  if(data) storage = JSON.parse(data);
+}
 
+// Save answer to localStorage
+function saveAnswer(answer){
+  storage[currentIndex] = {
+    userpicked: answer,
+    answered: true
+  };
+  localStorage.setItem("store", JSON.stringify(storage));
+}
+
+// Show final score and send to backend
+function showFinalScore(){
+  let score = 0;
+  quizQuestions.forEach((q,i)=>{
+    if(storage[i] && storage[i].userpicked === q.correctAnswer){
+      score++;
+    }
+  });
+  
+  fetch("/saveScore",{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({
+      username: localStorage.getItem("username"),
+      password: localStorage.getItem("password"),
+      score
+    })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if(!data.success){
+      alert(data.message); 
+      window.location.href = "/";
+      return;
+    }
+  })
+  .catch(err=>console.log(err));
+
+  container.innerHTML = `
+    <h1>Quiz Completed </h1>
+    <h2>Score: ${score} / ${quizQuestions.length}</h2>
+  `;
+}
+
+// Create question and options
 function createQuestionOptions(questionObj){
   container.innerHTML = "";
 
+  // Question progress
   let progress = document.createElement("p");
   progress.innerText = `Question ${currentIndex + 1} of ${quizQuestions.length}`;
   container.appendChild(progress);
 
+  // Question text
   let h1 = document.createElement("h1");
   h1.innerText = questionObj.question;
   container.appendChild(h1);
 
+  // Options buttons
   let optionsDiv = document.createElement("div");
-
   let answered = false;
   let saved = storage[currentIndex];
   if(saved && saved.answered) answered = true;
@@ -183,20 +234,14 @@ function createQuestionOptions(questionObj){
     optionsDiv.appendChild(btn);
   }
 
+  container.appendChild(optionsDiv);
+
+  // Navigation buttons
   let navDiv = document.createElement("div");
 
   let prevBtn = document.createElement("button");
   prevBtn.innerText = "Previous";
   prevBtn.classList.add("nav-btn");
-
-  let nextBtn = document.createElement("button");
-  nextBtn.innerText = "Next";
-  nextBtn.classList.add("nav-btn");
-
-  let submitBtn = document.createElement("button");
-  submitBtn.innerText = "Submit";
-  submitBtn.classList.add("submit-btn");
-
   prevBtn.onclick = () => {
     if(currentIndex > 0){
       currentIndex--;
@@ -204,6 +249,9 @@ function createQuestionOptions(questionObj){
     }
   };
 
+  let nextBtn = document.createElement("button");
+  nextBtn.innerText = "Next";
+  nextBtn.classList.add("nav-btn");
   nextBtn.onclick = () => {
     if(currentIndex < quizQuestions.length - 1){
       currentIndex++;
@@ -211,60 +259,23 @@ function createQuestionOptions(questionObj){
     }
   };
 
+  let submitBtn = document.createElement("button");
+  submitBtn.innerText = "Submit";
+  submitBtn.classList.add("submit-btn");
   submitBtn.onclick = showFinalScore;
+
+  // Show/hide buttons based on question index
+  prevBtn.style.display = currentIndex === 0 ? "none" : "block";
+  nextBtn.style.display = currentIndex === quizQuestions.length - 1 ? "none" : "block";
+  submitBtn.style.display = currentIndex === quizQuestions.length - 1 ? "block" : "none";
 
   navDiv.appendChild(prevBtn);
   navDiv.appendChild(nextBtn);
   navDiv.appendChild(submitBtn);
-
-  container.appendChild(optionsDiv);
   container.appendChild(navDiv);
 }
 
-function saveAnswer(answer){
-  storage[currentIndex] = {
-    userpicked: answer,
-    answered: true
-  };
-  localStorage.setItem("store", JSON.stringify(storage));
-}
-
-function getFromLocalStorage(){
-  let data = localStorage.getItem("store");
-  if(data) storage = JSON.parse(data);
-}
-
-function showFinalScore(){
-  let score = 0;
-  quizQuestions.forEach((q,i)=>{
-    if(storage[i] && storage[i].userpicked === q.correctAnswer){
-      score++;
-    }
-  });
-  
-  fetch("/saveScore",{
-    method:"POST",
-    headers:{ "Content-Type":"application/json" },
-    body: JSON.stringify({
-      username: localStorage.getItem("username"),
-      password: localStorage.getItem("password"),
-      score
-    })
-  })
-  .then(res => res.json())
-  .then(data => {
-    if(!data.success){
-      alert(data.message); 
-      window.location.href = "/";
-      return;
-    }
-   })
-   .catch(err=>console.log(err));
-  container.innerHTML = `
-    <h1>Quiz Completed </h1>
-    <h2>Score: ${score} / ${quizQuestions.length}</h2>
-  `;
-}
+// Initialize
 getFromLocalStorage();
 createQuestionOptions(quizQuestions[currentIndex]);
 </script>
