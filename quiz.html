@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -102,8 +103,44 @@ let quizQuestions = [
     question: "Which keyword stops function execution?",
     options: ["break", "stop", "return", "exit"],
     correctAnswer: "return"
+  },
+  {
+    question: "Which of the following is a mutable data type in Python?",
+    options: ["tuple", "list", "string", "int"],
+    correctAnswer: "list"
+  },
+  {
+    question: "Which method adds an element to the end of a Python list?",
+    options: [".append()", ".add()", ".insert()", ".extend()"],
+    correctAnswer: ".append()"
+  },
+  {
+    question: "Which keyword is used to define a class in Python?",
+    options: ["function", "def", "class", "object"],
+    correctAnswer: "class"
+  },
+  {
+    question: "Which of the following is a correct way to create an object in Java?",
+    options: [
+      "MyClass obj = new MyClass();",
+      "MyClass obj();",
+      "obj = MyClass();",
+      "object MyClass = new MyClass();"
+    ],
+    correctAnswer: "MyClass obj = new MyClass();"
+  },
+  {
+    question: "Which of the following is a Java keyword for inheritance?",
+    options: ["super", "this", "extends", "implements"],
+    correctAnswer: "extends"
+  },
+  {
+    question: "Which method is used to start a thread in Java?",
+    options: [".run()", ".start()", ".execute()", ".init()"],
+    correctAnswer: ".start()"
   }
 ];
+
 
 function createQuestionOptions(questionObj){
   container.innerHTML = "";
@@ -205,14 +242,30 @@ function showFinalScore(){
       score++;
     }
   });
-
+  
+  fetch("/saveScore",{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({
+      username: localStorage.getItem("username"),
+      password: localStorage.getItem("password"),
+      score
+    })
+  })
+  .then(res => res.json())
+  .then(data => {
+    if(!data.success){
+      alert(data.message); 
+      window.location.href = "/";
+      return;
+    }
+   })
+   .catch(err=>console.log(err));
   container.innerHTML = `
-    <h1>Quiz Completed 🎉</h1>
+    <h1>Quiz Completed </h1>
     <h2>Score: ${score} / ${quizQuestions.length}</h2>
   `;
 }
-
-
 getFromLocalStorage();
 createQuestionOptions(quizQuestions[currentIndex]);
 </script>
