@@ -75,9 +75,18 @@
         </form>
         <p id="message"></p>
     </div>
-    <script src="login.js" >
-        
+    <script  >
+        document.getElementById("loginForm").addEventListener("submit", e => {
+        e.preventDefault();
+        localStorage.setItem("username",
+            document.getElementById("username").value);
+        localStorage.setItem("password",
+            document.getElementById("password").value);
+
+        window.location.href = "/quiz";
+}); 
     </script>
 
 </body>
 </html>
+
